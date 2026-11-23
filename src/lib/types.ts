@@ -1,4 +1,4 @@
-export type Bucket = 'learning' | 'prabhupada' | 'mentorship' | 'workshop' | 'recall';
+export type Bucket = 'learning' | 'prabhupada' | 'mentorship' | 'workshop' | 'lifelessons' | 'recall';
 
 /**
  * A single saved record. Learnings store the core takeaway as `title`; books, mentor sessions and
@@ -36,7 +36,6 @@ export interface LearningBucket {
 
 /** Created the first time the Learning page is opened on a device or account. Keep "Others" last. */
 export const SEED_LEARNING_BUCKETS = [
-  'Life Lessons',
   'Nature',
   'Technology',
   'Culinary',
@@ -54,5 +53,6 @@ export const BUCKETS: Record<Bucket, { label: string; short: string; emoji: stri
   prabhupada: { label: 'Srila Prabhupada', short: 'Srila Prabhupada', emoji: '📘' },
   mentorship: { label: 'Mentors', short: 'Mentors', emoji: '🤝' },
   workshop: { label: 'Workshops', short: 'Workshops', emoji: '🛠️' },
+  lifelessons: { label: 'Life Lessons', short: 'Life Lessons', emoji: '🧭' },
   recall: { label: 'Recall & Strengthen', short: 'Recall', emoji: '💪' },
 };

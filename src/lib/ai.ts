@@ -25,12 +25,12 @@ export const aiMode: 'anthropic' | 'openai' | 'proxy' | 'simulation' = proxyUrl
 
 const systemPrompt = (bucketNames: string[]) => `You are the assistant inside "Grow", a personal learning journal.
 Given a raw note (often a voice transcript), return ONLY a JSON object with keys:
-- "bucket": one of "learning" | "prabhupada" | "mentorship" | "workshop". Use "prabhupada" for anything read from books by Srila Prabhupada (Bhagavad-gita As It Is, Srimad-Bhagavatam, Nectar of Devotion, etc.), "mentorship" for mentor/coach/1:1 sessions, "workshop" for workshops, bootcamps, seminars or classes attended. Otherwise "learning".
+- "bucket": one of "learning" | "prabhupada" | "mentorship" | "workshop" | "lifelessons". Use "prabhupada" for anything read from books by Srila Prabhupada (Bhagavad-gita As It Is, Srimad-Bhagavatam, Nectar of Devotion, etc.), "mentorship" for mentor/coach/1:1 sessions, "workshop" for workshops, bootcamps, seminars or classes attended, "lifelessons" for books the speaker read that are not by Srila Prabhupada. Otherwise "learning".
 - "learnings": only for "learning". An array with one string per distinct takeaway (e.g. from "I learned X, I learned Y"). Each string is the core takeaway only, with corrected grammar and no boilerplate such as "today I learned that". Empty array otherwise.
 - "group": only for "learning". The learning bucket the speaker asked for (e.g. "add it to Finance"), or the one the subject belongs to (metal detectors → "Technology", banyan trees → "Nature", a wedding or event → "Event Management"). It must be exactly one of these names: ${bucketNames.length ? bucketNames.map((n) => `"${n}"`).join(', ') : 'none yet'}. Empty string if none fits.
 - "title": only for the other buckets. The book name (plus chapter if mentioned), or the session/workshop name. Max 60 chars. Empty string for "learning".
 - "date": only for the other buckets. The date spoken in the note as "YYYY-MM-DD", or "YYYY-MM" if only a month and year were given, or "" if none was mentioned. Empty string for "learning".
-Other rules: a sentence that begins "I can" is a capability. Return it as one learning, verbatim, with group "Event Management". Books the speaker read that are not by Srila Prabhupada are "learning" with group "Life Lessons" and the book name as the learning.
+Other rules: a sentence that begins "I can" is a capability. Return it as one learning, verbatim, with group "Event Management". Books the speaker read that are not by Srila Prabhupada are "lifelessons" with the book name as the title.
 Do not include any other keys or commentary.`;
 
 // ---------------------------------------------------------------------------
@@ -106,7 +106,6 @@ const TOPIC_HINTS: [string, RegExp][] = [
   ['Culinary', /\b(recipes?|cook(?:ing|s)?|spices?|dish(?:es)?|bak(?:e|ing)|food|flavou?rs?|ingredients?|sauces?|curry|rice|bread|cuisines?|nutrition)\b/i],
   ['IT Career', /\b(career|resumes?|interviews?|jobs?|salar(?:y|ies)|linkedin|certifications?|promotions?|colleagues?|workplace|agile|scrum)\b/i],
   ['Event Management', /\b(events?|weddings?|venues?|catering|guests?|ceremon(?:y|ies)|itinerar(?:y|ies)|decor|banquets?|conferences?)\b/i],
-  ['Life Lessons', /\b(habits?|mindset|patience|forgiv\w*|gratitude|relationships?|discipline|kindness|happiness|character|values?|purpose|life)\b/i],
 ];
 
 const groupNamed = (buckets: LearningBucket[], name: string) =>
@@ -174,8 +173,8 @@ export function routeCommand(raw: string, at: number, buckets: LearningBucket[] 
     // Srila Prabhupada's books go to their own bucket, under their canonical title.
     const prabhupada = PRABHUPADA_BOOKS.find(([re]) => re.test(name));
     if (prabhupada) return { bucket: 'prabhupada', title: prabhupada[1], timestamp, source: 'voice' };
-    // Other books are learnings, filed under Life Lessons, with the book title as the learning.
-    return { bucket: 'learning', title: name, timestamp, source: 'voice', group: groupNamed(buckets, 'Life Lessons')?.id ?? groupNamed(buckets, 'Others')?.id ?? null };
+    // Other books go to Life Lessons (a Mentors bucket), with the book title as its entry.
+    return { bucket: 'lifelessons', title: name, timestamp, source: 'voice' };
   }
 
   // "I can organize a Vedic wedding of up to 100 guests" is a capability: kept whole, under Event Management.
@@ -281,7 +280,7 @@ async function callModel(input: string, buckets: LearningBucket[]): Promise<NewE
   return parseExtraction(content, input, buckets);
 }
 
-const BUCKET_VALUES: Bucket[] = ['learning', 'prabhupada', 'mentorship', 'workshop'];
+const BUCKET_VALUES: Bucket[] = ['learning', 'prabhupada', 'mentorship', 'workshop', 'lifelessons'];
 
 function parseExtraction(content: string, input: string, buckets: LearningBucket[]): NewEntry[] | null {
   const match = content.match(/\{[\s\S]*\}/);

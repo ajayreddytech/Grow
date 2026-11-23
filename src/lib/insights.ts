@@ -80,7 +80,7 @@ export function buildInsights(entries: Entry[], buckets: LearningBucket[]) {
   }
   const topBucket = [...perBucket].sort((a, b) => b[1] - a[1])[0];
 
-  const streams = (['prabhupada', 'mentorship', 'workshop'] as const).map((b) => {
+  const streams = (['prabhupada', 'mentorship', 'workshop', 'lifelessons'] as const).map((b) => {
     const items = entries.filter((e) => e.bucket === b);
     return { bucket: b, items, repeat: mostRevisited(items) };
   });
@@ -104,14 +104,14 @@ export function buildInsights(entries: Entry[], buckets: LearningBucket[]) {
     hint: prev30 === 0 ? (last30 > 0 ? 'New activity compared with the 30 days before' : 'Nothing logged in the last 30 days yet') : `${last30 >= prev30 ? '+' : ''}${Math.round(((last30 - prev30) / prev30) * 100)}% vs the 30 days before`,
   });
 
-  data.push({ label: 'Records saved', value: String(entries.length), hint: `${count('learning')} learnings, ${count('prabhupada') + count('mentorship') + count('workshop')} across books, mentors and workshops` });
+  data.push({ label: 'Records saved', value: String(entries.length), hint: `${count('learning')} learnings, ${count('prabhupada') + count('mentorship') + count('workshop') + count('lifelessons')} across books, mentors, workshops and life lessons` });
   data.push({ label: 'Captured by voice', value: entries.length ? `${Math.round((voice / entries.length) * 100)}%` : '0%', hint: `${voice} by voice, ${entries.length - voice} typed by hand` });
   data.push({ label: 'Learnings filed', value: `${filed} of ${learnings.length}`, hint: learnings.length - filed ? `${plural(learnings.length - filed, 'learning')} still in the default bucket` : 'Everything is filed in a bucket' });
   data.push({ label: 'Buckets', value: String(buckets.length), hint: topBucket ? `${topBucket[0]} holds the most, with ${plural(topBucket[1], 'learning')}` : 'Add learnings to see which bucket leads' });
 
   streamInsights.push({ label: 'Learnings', value: String(count('learning')), hint: `${new Set(learnings.map((e) => e.title)).size} unique takeaways` });
   for (const s of streams) {
-    const name = s.bucket === 'prabhupada' ? 'Books' : s.bucket === 'mentorship' ? 'Mentors' : 'Workshops';
+    const name = s.bucket === 'prabhupada' ? 'Books' : s.bucket === 'mentorship' ? 'Mentors' : s.bucket === 'workshop' ? 'Workshops' : 'Life Lessons';
     streamInsights.push({
       label: name,
       value: String(s.items.length),

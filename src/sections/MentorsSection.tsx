@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'framer-motion';
-import { BicepsFlexed, BookOpen, Check, Hammer, HeartHandshake, Pencil, PartyPopper, Trash2, X, type LucideIcon } from 'lucide-react';
+import { BicepsFlexed, BookOpen, Check, Compass, Hammer, HeartHandshake, Pencil, PartyPopper, Trash2, X, type LucideIcon } from 'lucide-react';
 import { useMemo, useRef, useState } from 'react';
 import { AddEntryForm, BucketFooter, useCloseOnOutsidePress } from '../components/BucketParts';
 import { useApp } from '../context/AppContext';
@@ -7,7 +7,7 @@ import type { Bucket, Entry } from '../lib/types';
 import { cn } from '../lib/utils';
 
 /** The buckets whose contents are copied into Recall & Strengthen. */
-const SOURCE_BUCKETS: Bucket[] = ['prabhupada', 'mentorship', 'workshop'];
+const SOURCE_BUCKETS: Bucket[] = ['prabhupada', 'mentorship', 'workshop', 'lifelessons'];
 
 const COLUMNS: { bucket: Exclude<Bucket, 'learning'>; title: string; emoji: string; icon: LucideIcon; accent: string; ring: string; ready: string; empty: string; add: string; celebrate: boolean; checklist?: boolean }[] = [
   {
@@ -47,6 +47,18 @@ const COLUMNS: { bucket: Exclude<Bucket, 'learning'>; title: string; emoji: stri
     celebrate: true,
   },
   {
+    bucket: 'lifelessons',
+    title: 'Life Lessons',
+    emoji: '🧭',
+    icon: Compass,
+    accent: 'from-teal-300/50 via-teal-200/20 dark:from-teal-500/25 dark:via-teal-500/5',
+    ring: 'bg-teal-600 text-white dark:bg-teal-400 dark:text-ink-900',
+    ready: 'Ready for the first lesson',
+    empty: 'Log a lesson, e.g. “Patience compounds faster than talent.”',
+    add: 'Add a lesson, e.g. Patience compounds faster than talent',
+    celebrate: true,
+  },
+  {
     bucket: 'recall',
     title: 'Recall & Strengthen',
     emoji: '💪',
@@ -79,7 +91,7 @@ export function MentorsSection() {
   const recallCount = entries.filter((e) => e.bucket === 'recall').length;
 
   /**
-   * Copies every Prabhupada, mentor and workshop entry into a new Recall & Strengthen checklist.
+   * Copies every Prabhupada, mentor, workshop and life lesson entry into a new Recall & Strengthen checklist.
    * The recall column only exists while it has items, so it disappears once everything is ticked off.
    */
   const createRecall = async () => {
@@ -112,9 +124,9 @@ export function MentorsSection() {
     <div>
       <header className="mb-6 sm:mb-8">
         <p className="eyebrow">Mentors</p>
-        <h1 className="mt-2 font-display text-3xl font-semibold tracking-tight sm:text-4xl">Srila Prabhupada, mentors & workshops</h1>
+        <h1 className="mt-2 font-display text-3xl font-semibold tracking-tight sm:text-4xl">Srila Prabhupada, mentors, workshops & life lessons</h1>
         <div className="mt-2 flex items-start justify-between gap-4">
-          <p className="muted max-w-2xl text-[15px]">The three streams that shape you. Expand a card to see every entry.</p>
+          <p className="muted max-w-2xl text-[15px]">The four streams that shape you. Expand a card to see every entry.</p>
           <div className="flex shrink-0 items-center gap-2">
             <button
               type="button"
@@ -304,7 +316,6 @@ function ChecklistItem({ entry }: { entry: Entry }) {
     setBusy(true);
     try {
       await removeEntry(entry.id);
-      notify(`Well done! You recalled and strengthened “${entry.title}”`);
     } catch (err) {
       notify((err as Error).message, 'error');
       setBusy(false);

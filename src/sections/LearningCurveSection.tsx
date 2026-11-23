@@ -29,6 +29,7 @@ const CHARTS: ChartConfig[] = [
   { key: 'books', title: 'Books', subtitle: 'Srila Prabhupada books', color: '#e0a024', filter: isBucket('prabhupada') },
   { key: 'mentorship', title: 'Mentorship', subtitle: 'Mentor sessions', color: '#0ea5e9', filter: isBucket('mentorship') },
   { key: 'workshops', title: 'Workshops', subtitle: 'Workshops attended', color: '#8b5cf6', filter: isBucket('workshop') },
+  { key: 'lifelessons', title: 'Life Lessons', subtitle: 'Books outside Srila Prabhupada', color: '#14b8a6', filter: isBucket('lifelessons') },
 ];
 
 export function LearningCurveSection() {

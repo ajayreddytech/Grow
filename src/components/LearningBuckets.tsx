@@ -1,5 +1,5 @@
-import { AnimatePresence, Reorder, motion, useDragControls } from 'framer-motion';
-import { Check, GripVertical, PartyPopper, Pencil, Plus, Trash2, X } from 'lucide-react';
+import { AnimatePresence, Reorder, motion } from 'framer-motion';
+import { Check, PartyPopper, Pencil, Plus, Trash2, X } from 'lucide-react';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { bucketLook } from '../lib/bucketLook';
@@ -9,6 +9,9 @@ import { AddEntryForm, BucketFooter, useCloseOnOutsidePress } from './BucketPart
 import { IconPicker } from './IconPicker';
 
 const plural = (n: number) => (n === 1 ? 'learning' : 'learnings');
+
+/** The App Ideas bucket is a checklist: every item gets a tick box, and ticking it off removes it. */
+const isChecklistBucket = (b: LearningBucket) => b.name.trim().replace(/\s+/g, ' ').toLowerCase() === 'app ideas';
 
 /** Encouragement line that grows with the count. */
 const milestone = (n: number) => {
@@ -44,6 +47,9 @@ export function LearningBuckets({ learnings }: Props) {
     return map;
   }, [learnings, learningBuckets]);
 
+  /** App Ideas first; every other bucket keeps its order. */
+  const ordered = useMemo(() => [...learningBuckets].sort((a, b) => Number(isChecklistBucket(b)) - Number(isChecklistBucket(a))), [learningBuckets]);
+
   return (
     <section className="w-full">
       <div className="mb-4 flex items-center justify-between gap-3">
@@ -65,7 +71,7 @@ export function LearningBuckets({ learnings }: Props) {
       {managing && <AddBucketForm />}
 
       <ul className="mt-4 grid items-start gap-4 md:grid-cols-2 xl:grid-cols-3">
-        {learningBuckets.map((b, i) => (
+        {ordered.map((b, i) => (
           <BucketCard
             key={b.id}
             bucket={b}
@@ -154,6 +160,7 @@ function BucketCard({
   onOpenChange: (open: boolean) => void;
 }) {
   const { renameLearningBucket, removeLearningBucket, bulkAdd, updateEntry, notify } = useApp();
+  const checklist = isChecklistBucket(bucket);
   const cardRef = useRef<HTMLElement>(null);
   const closeCard = useCallback(() => onOpenChange(false), [onOpenChange]);
   useCloseOnOutsidePress(cardRef, open, closeCard);
@@ -383,7 +390,7 @@ function BucketCard({
                   ) : (
                     <Reorder.Group as="ul" axis="y" values={shown} onReorder={onReorder} className="flex flex-col gap-1.5">
                       {shown.map((e) => (
-                        <ItemRow key={e.id} entry={e} bucketId={bucket.id} buckets={buckets} editing={managing} onDrop={commitOrder} />
+                        <ItemRow key={e.id} entry={e} bucketId={bucket.id} buckets={buckets} editing={managing} checklist={checklist} onDrop={commitOrder} />
                       ))}
                     </Reorder.Group>
                   )}
@@ -397,34 +404,33 @@ function BucketCard({
   );
 }
 
-/** A single learning. Plain text normally; with the bucket's Edit on, it gets inline edit, move-to-bucket and delete. */
+/**
+ * A single learning. The text is the control: a tap or click on it edits it straight away, and pressing
+ * and moving the row drags it into a new place. In a checklist bucket a tick box removes the item once
+ * it is done. With the bucket's Edit on, it also gets move-to-bucket and delete.
+ */
 function ItemRow({
   entry,
   bucketId,
   buckets,
   editing,
+  checklist,
   onDrop,
 }: {
   entry: Entry;
   bucketId: string;
   buckets: LearningBucket[];
   editing: boolean;
+  checklist: boolean;
   onDrop: () => void;
 }) {
   const { updateEntry, removeEntry, notify } = useApp();
   const [rowEditing, setRowEditing] = useState(false);
   const [draft, setDraft] = useState(entry.title);
   const [confirming, setConfirming] = useState(false);
-  /** Only the grip handle starts a drag, so text selection and the buttons keep working. */
-  const dragControls = useDragControls();
-
-  if (!editing) {
-    return (
-      <Reorder.Item as="li" value={entry} dragListener={false} className="break-words rounded-xl bg-white/50 px-3.5 py-2.5 text-sm font-semibold leading-relaxed dark:bg-white/[0.04]">
-        {entry.title}
-      </Reorder.Item>
-    );
-  }
+  const [ticking, setTicking] = useState(false);
+  /** When the last drag ended. The click that can follow a drag does not start an edit. */
+  const lastDrag = useRef(0);
 
   const saveTitle = async () => {
     const clean = draft.trim();
@@ -450,10 +456,12 @@ function ItemRow({
     <Reorder.Item
       as="li"
       value={entry}
-      dragListener={false}
-      dragControls={dragControls}
-      onDragEnd={() => void onDrop()}
-      className="rounded-xl bg-white/50 p-3 dark:bg-white/[0.04]"
+      dragListener={!rowEditing && !confirming}
+      onDragEnd={() => {
+        lastDrag.current = Date.now();
+        void onDrop();
+      }}
+      className="break-words rounded-xl bg-white/50 px-3.5 py-2.5 dark:bg-white/[0.04]"
     >
       {rowEditing ? (
         <div className="space-y-2">
@@ -506,56 +514,65 @@ function ItemRow({
         </div>
       ) : (
         <>
-          <div className="flex items-start gap-2">
+          <div className="flex items-start gap-3">
+            {checklist && (
+              <input
+                type="checkbox"
+                checked={false}
+                disabled={ticking}
+                onChange={async () => {
+                  setTicking(true);
+                  try {
+                    await removeEntry(entry.id);
+                  } catch (err) {
+                    notify((err as Error).message, 'error');
+                    setTicking(false);
+                  }
+                }}
+                aria-label={`Done: ${entry.title}`}
+                className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer accent-leaf-600"
+              />
+            )}
             <button
               type="button"
-              onPointerDown={(e) => dragControls.start(e)}
-              className="muted mt-0.5 shrink-0 cursor-grab touch-none rounded-lg p-1 transition hover:bg-ink-900/5 hover:text-ink-900 active:cursor-grabbing dark:hover:bg-white/5 dark:hover:text-leaf-50"
-              aria-label="Drag to reorder"
-              title="Drag to reorder"
+              onClick={() => {
+                if (Date.now() - lastDrag.current < 300) return;
+                setDraft(entry.title);
+                setRowEditing(true);
+              }}
+              aria-label={`Edit “${entry.title}”`}
+              className="min-w-0 flex-1 text-left text-sm font-semibold leading-relaxed"
             >
-              <GripVertical className="h-4 w-4" />
+              {entry.title}
             </button>
-            <div className="min-w-0 flex-1">
-              <p className="break-words text-sm font-semibold leading-relaxed">{entry.title}</p>
-            </div>
-            <div className="flex shrink-0 items-center gap-0.5">
-              <button
-                type="button"
-                onClick={() => {
-                  setDraft(entry.title);
-                  setRowEditing(true);
-                }}
-                className="muted rounded-lg p-1.5 transition hover:bg-ink-900/5 hover:text-ink-900 dark:hover:bg-white/5 dark:hover:text-leaf-50"
-                aria-label="Edit entry"
-              >
-                <Pencil className="h-3.5 w-3.5" />
-              </button>
+            {editing && (
               <button
                 type="button"
                 onClick={() => setConfirming(true)}
-                className="muted rounded-lg p-1.5 transition hover:bg-rose-500/10 hover:text-rose-500"
+                className="muted shrink-0 rounded-lg p-1.5 transition hover:bg-rose-500/10 hover:text-rose-500"
                 aria-label="Delete entry"
               >
                 <Trash2 className="h-3.5 w-3.5" />
               </button>
-            </div>
+            )}
           </div>
-          <label className="mt-2 flex items-center gap-2 text-xs">
-            <span className="muted shrink-0">Move to</span>
-            <select
-              value={bucketId}
-              onChange={(e) => void move(e.target.value)}
-              aria-label={`Move “${entry.title}” to another bucket`}
-              className="input min-w-0 flex-1 py-1 text-xs"
-            >
-              {buckets.map((b) => (
-                <option key={b.id} value={b.id}>
-                  {b.name}
-                </option>
-              ))}
-            </select>
-          </label>
+          {editing && (
+            <label className="mt-2 flex items-center gap-2 text-xs">
+              <span className="muted shrink-0">Move to</span>
+              <select
+                value={bucketId}
+                onChange={(e) => void move(e.target.value)}
+                aria-label={`Move “${entry.title}” to another bucket`}
+                className="input min-w-0 flex-1 py-1 text-xs"
+              >
+                {buckets.map((b) => (
+                  <option key={b.id} value={b.id}>
+                    {b.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
         </>
       )}
     </Reorder.Item>

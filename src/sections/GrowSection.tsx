@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import { Flame, Loader2, Mic, Quote as QuoteIcon, Sparkles, Square, Wand2, X } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type FormEvent } from 'react';
 import { Logo } from '../components/Logo';
 import { Modal } from '../components/Modal';
 import { useApp } from '../context/AppContext';
@@ -30,20 +30,31 @@ export function GrowSection() {
   const [analyzing, setAnalyzing] = useState(false);
   const [pending, setPending] = useState<Pending | null>(null);
   const [saving, setSaving] = useState(false);
+  const [typed, setTyped] = useState('');
 
-  const onVoice = async ({ transcript }: VoiceResult) => {
+  /** Voice and typed text share one path: extract the entries, then confirm them in the dialog. */
+  const review = async (transcript: string, source: 'voice' | 'typed') => {
     setAnalyzing(true);
     try {
       const items = await extractEntries(transcript, learningBuckets);
       if (!items.length) notify('No learning found in that — try “I learnt …”.', 'error');
-      else setPending({ items, rawText: transcript });
+      else {
+        setPending({ items, rawText: transcript });
+        if (source === 'typed') setTyped('');
+      }
     } catch (err) {
-      notify(`Couldn’t process that recording: ${(err as Error).message}`, 'error');
+      notify(`Couldn’t process that ${source === 'voice' ? 'recording' : 'text'}: ${(err as Error).message}`, 'error');
     } finally {
       setAnalyzing(false);
     }
   };
-  const voice = useVoiceCapture(onVoice);
+  const voice = useVoiceCapture(({ transcript }: VoiceResult) => review(transcript, 'voice'));
+
+  const submitTyped = (e: FormEvent) => {
+    e.preventDefault();
+    const clean = typed.trim();
+    if (clean && !analyzing) void review(clean, 'typed');
+  };
 
   const confirmVoice = async () => {
     if (!pending) return;
@@ -63,9 +74,9 @@ export function GrowSection() {
   const now = new Date();
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 lg:-mb-16 lg:space-y-4">
       {/* Header */}
-      <div className="flex flex-wrap items-end justify-between gap-4">
+      <div className="flex flex-wrap items-end justify-between gap-4 lg:items-start">
         <Logo />
         <div className="flex flex-wrap items-center gap-2">
           <span className="chip glass py-1.5 text-xs">
@@ -84,22 +95,22 @@ export function GrowSection() {
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.15 }}
-        className="card relative overflow-hidden p-6 sm:p-8"
+        className="card relative overflow-hidden p-6 sm:p-8 lg:mx-auto lg:w-full lg:max-w-xl lg:p-5"
       >
         <div className="absolute -right-10 -top-10 h-40 w-40 rounded-full bg-leaf-400/20 blur-3xl" aria-hidden />
         <QuoteIcon className="absolute right-4 top-4 h-8 w-8 text-leaf-500/15 sm:right-6 sm:top-6 sm:h-10 sm:w-10" aria-hidden />
-        <p className="eyebrow">Today’s impact quote</p>
-        <blockquote className="mt-3 pr-8 font-display text-xl font-medium leading-snug tracking-tight sm:text-2xl md:text-[1.7rem]">
+        <p className="eyebrow lg:text-center">Today’s impact quote</p>
+        <blockquote className="mt-3 pr-8 lg:mt-2 lg:text-center font-display text-xl font-medium leading-snug tracking-tight sm:text-2xl md:text-[1.7rem]">
           “{quote}”
         </blockquote>
       </motion.figure>
 
       {/* Voice capture */}
-      <section className="card mx-auto flex w-full max-w-xl flex-col items-center justify-center p-6 text-center sm:p-8">
+      <section className="card mx-auto flex w-full max-w-xl flex-col items-center justify-center p-6 text-center sm:p-8 lg:p-5">
         <p className="eyebrow">Voice capture</p>
         <h2 className="mt-1 font-display text-xl font-semibold">Speak what you learnt</h2>
 
-        <div className="relative my-7 grid h-36 w-36 place-items-center">
+        <div className="relative my-7 grid h-36 w-36 place-items-center lg:my-4 lg:h-28 lg:w-28">
           {voice.listening &&
             [0, 0.6, 1.2].map((d) => (
               <span
@@ -114,7 +125,7 @@ export function GrowSection() {
             onClick={voice.listening ? voice.stop : voice.start}
             disabled={analyzing}
             className={cn(
-              'relative grid h-24 w-24 place-items-center rounded-full text-white shadow-glow transition-colors',
+              'relative grid h-24 w-24 place-items-center rounded-full text-white shadow-glow transition-colors lg:h-20 lg:w-20',
               voice.listening ? 'bg-rose-500' : 'bg-gradient-to-br from-leaf-500 to-leaf-700 dark:from-leaf-400 dark:to-leaf-600',
             )}
             aria-label={voice.listening ? 'Stop recording' : 'Start recording'}
@@ -129,9 +140,9 @@ export function GrowSection() {
           </motion.button>
         </div>
 
-        <p className="muted -mt-3 mb-4 text-xs">Tap the mic and say what you learnt. You can review everything before it’s saved.</p>
+        <p className="muted -mt-3 mb-4 text-xs lg:mb-2">Tap the mic and say what you learnt. You can review everything before it’s saved.</p>
 
-        <div className="min-h-[3.5rem] w-full">
+        <div className="min-h-[3.5rem] w-full lg:min-h-[2.5rem]">
           <AnimatePresence mode="wait">
             {analyzing ? (
               <motion.p key="a" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="muted flex items-center justify-center gap-2 text-sm">
@@ -152,6 +163,21 @@ export function GrowSection() {
             ) : null}
           </AnimatePresence>
         </div>
+
+        <form onSubmit={submitTyped} className="mt-2 flex w-full flex-col gap-2 sm:flex-row">
+          <input
+            value={typed}
+            onChange={(e) => setTyped(e.target.value)}
+            disabled={analyzing || voice.listening}
+            placeholder="Or type what you learnt"
+            maxLength={500}
+            aria-label="Type what you learnt"
+            className="input min-w-0 py-3 text-base sm:flex-1"
+          />
+          <button type="submit" disabled={analyzing || voice.listening || !typed.trim()} className="btn-primary self-center px-4 py-2.5 text-sm sm:shrink-0 sm:self-auto">
+            <Sparkles className="h-4 w-4" /> Review
+          </button>
+        </form>
       </section>
 
       <ConfirmModal
@@ -242,6 +268,9 @@ function ConfirmModal({
                     </option>
                     <option value="workshop" className={OPTION_CLASS}>
                       {BUCKETS.workshop.emoji} {BUCKETS.workshop.label}
+                    </option>
+                    <option value="lifelessons" className={OPTION_CLASS}>
+                      {BUCKETS.lifelessons.emoji} {BUCKETS.lifelessons.label}
                     </option>
                   </select>
                   {item.bucket !== 'learning' && (

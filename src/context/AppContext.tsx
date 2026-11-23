@@ -208,6 +208,23 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const bucketsRef = useRef(learningBuckets);
   bucketsRef.current = learningBuckets;
 
+  // Life Lessons used to be a starter learning bucket. Its learnings move to the Life Lessons bucket in
+  // the Mentors section, and the starter bucket is removed. Only the starter (fixed id) is touched, so a
+  // bucket the user made themselves is never moved.
+  const movingLifeLessons = useRef(false);
+  useEffect(() => {
+    const starter = learningBuckets.find((b) => b.id === 'seed-life-lessons');
+    if (!starter || loading || movingLifeLessons.current) return;
+    movingLifeLessons.current = true;
+    const moved = entriesRef.current.filter((e) => e.bucket === 'learning' && e.group === starter.id);
+    Promise.all(moved.map((e) => store.update(e.id, { bucket: 'lifelessons', group: null })))
+      .then(() => bucketStore.remove(starter.id))
+      .catch((err: Error) => notify(`Couldn’t move Life Lessons: ${err.message}`, 'error'))
+      .finally(() => {
+        movingLifeLessons.current = false;
+      });
+  }, [learningBuckets, entries, loading, store, bucketStore, notify]);
+
   /** Title Cases, trims, collapses spaces and rejects empty, overlong or duplicate names (case-insensitive). */
   const checkBucketName = (name: string, id?: string) => {
     const clean = titleCase(name);

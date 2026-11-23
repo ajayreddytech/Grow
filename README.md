@@ -1,6 +1,20 @@
 # 🌱 Grow
 
-A personal learning journal. Capture what you learn by voice or text, let the assistant tidy and file it, and watch your learning curve rise.
+**Grow turns everyday learning into a visible record of your growth.** Say or type what you learnt. Grow tidies it, files it under the right bucket and shows your learning curve rising over time.
+
+**The problem:** most learning is forgotten within days. Notes sit in apps nobody reopens, and progress stays invisible.
+
+**Why Grow**
+
+- **Capture in seconds:** speak or type one takeaway. No forms, no folders.
+- **Filed for you:** the assistant sorts each entry into books, mentors, workshops, life lessons or your own buckets.
+- **See your growth:** learning curves by day, week, month or year.
+- **Private by default:** works fully offline in Guest mode. No audio is recorded or stored. Cloud sync is optional and each user sees only their own data.
+- **Installs like an app:** on phone and desktop.
+
+**Who it's for:** lifelong learners, students, professionals and mentees who want to remember what they learn and show their progress, to themselves, their mentors or their employers.
+
+**Why it matters:** learning that is captured and revisited compounds. Grow turns a passing "I learnt that" into a habit and a visible path.
 
 **Stack:** React 18 · Vite · TypeScript · Tailwind CSS · Framer Motion · Recharts · Lucide · Firebase Auth (Google) and Firestore · Web Speech API
 
@@ -21,10 +35,10 @@ To sync across devices, set up Firebase: see [`docs/firebase-setup.md`](docs/fir
 
 | Section | What it does |
 | --- | --- |
-| **Grow** | A daily reflection (one for each day of the year) and a microphone button. The takeaway opens in a confirmation box with the bucket already chosen. Fixed voice commands go straight to their bucket. Titles are Title Cased, and each record is stored with a UTC timestamp. |
-| **Learning** | *The Treasure Box.* Buckets are collapsed by default and show a count. Seven starter buckets are created on first use: Life Lessons, Nature, Technology, Culinary, IT Career, Event Management and Others. One top-right **Edit** toggle manages buckets (add, rename, delete; deleting asks where to move the learnings first) and learnings (edit the title, move to another bucket, delete). Outside edit mode, learnings are plain text. Each card has an **Add** row for typing a learning by hand. |
-| **Mentors** | Three columns: *Srila Prabhupada*, *Mentors* and *Workshops*, each with a count badge and a milestone line. Expanding a card lists the entries, newest first, with an **Add** row that needs only a name. One top-right **Edit** toggle lets you retitle or delete entries. Dates are recorded automatically and not shown. |
-| **Learning Curve** | Four charts: the overall learning curve, plus separate Books, Mentorship and Workshops charts. Periods are calendar-based (Day, Week, Month, Year), and one navigator moves through time. |
+| **Grow** | A daily reflection (one for each day of the year), a microphone button and a text box. Speech or typed text opens a confirmation box with the bucket already chosen. Fixed voice commands go straight to their bucket. Titles are Title Cased, and each record is stored with a UTC timestamp. |
+| **Learning** | *The Treasure Box.* Buckets are collapsed by default and show a count. Six starter buckets are created on first use: Nature, Technology, Culinary, IT Career, Event Management and Others. An *App Ideas* bucket, if you have one, comes first and works as a checklist: ticking an item removes it. One top-right **Edit** toggle manages buckets (add, rename, delete; deleting asks where to move the learnings first) and learnings (edit the title, move to another bucket, delete). Tap a learning to edit it, and drag it to reorder. Each card has an **Add** row for typing a learning by hand. |
+| **Mentors** | Four columns: *Srila Prabhupada*, *Mentors*, *Workshops* and *Life Lessons*, each with a count badge and a milestone line. Expanding a card lists the entries, newest first, with an **Add** row that needs only a name. One top-right **Edit** toggle lets you retitle or delete entries. Dates are recorded automatically and not shown. |
+| **Learning Curve** | Five charts: the overall learning curve, plus separate Books, Mentorship, Workshops and Life Lessons charts. Periods are calendar-based (Day, Week, Month, Year), and one navigator moves through time. |
 | **Settings** | Google sign-in, Guest/Local switch, and light/dark theme. |
 
 ### Voice commands
