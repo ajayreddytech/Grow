@@ -7,6 +7,7 @@ import { useApp } from '../context/AppContext';
 import { useVoiceCapture, type VoiceResult } from '../hooks/useVoiceCapture';
 import { extractEntries } from '../lib/ai';
 import { bucketLook } from '../lib/bucketLook';
+import { findExisting, whereLabel } from '../lib/duplicates';
 import { quoteForDate } from '../lib/quotes';
 import { currentStreak } from '../lib/stats';
 import { BUCKETS, defaultBucketId, type Bucket, type NewEntry } from '../lib/types';
@@ -31,6 +32,8 @@ export function GrowSection() {
   const [pending, setPending] = useState<Pending | null>(null);
   const [saving, setSaving] = useState(false);
   const [typed, setTyped] = useState('');
+  /** Saved entries (any bucket) that match what is being typed. Shown before you press Review. */
+  const alreadySaved = useMemo(() => (typed.trim().length >= 3 ? findExisting(typed, entries).slice(0, 3) : []), [typed, entries]);
 
   /** Voice and typed text share one path: extract the entries, then confirm them in the dialog. */
   const review = async (transcript: string, source: 'voice' | 'typed') => {
@@ -178,6 +181,19 @@ export function GrowSection() {
             <Sparkles className="h-4 w-4" /> Review
           </button>
         </form>
+
+        {alreadySaved.length > 0 && (
+          <div role="status" className="mt-3 w-full rounded-2xl bg-amber-500/10 p-3 text-left text-xs text-amber-800 dark:text-amber-300">
+            <p className="font-semibold">Already saved</p>
+            <ul className="mt-1 space-y-0.5">
+              {alreadySaved.map((e) => (
+                <li key={e.id} className="break-words">
+                  “{e.title}” · {whereLabel(e, learningBuckets)}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
       </section>
 
       <ConfirmModal
@@ -218,7 +234,7 @@ function ConfirmModal({
   onSave: () => void;
   saving: boolean;
 }) {
-  const { learningBuckets } = useApp();
+  const { learningBuckets, entries } = useApp();
   const fallback = defaultBucketId(learningBuckets);
   const updateItem = (i: number, patch: Partial<NewEntry>) =>
     pending && onChange({ ...pending, items: pending.items.map((item, idx) => (idx === i ? { ...item, ...patch } : item)) });
@@ -296,6 +312,14 @@ function ConfirmModal({
                   aria-label={item.bucket === 'learning' ? 'Takeaway' : 'Title'}
                   className="input resize-none py-2.5"
                 />
+                {(() => {
+                  const dup = findExisting(item.title, entries)[0];
+                  return dup ? (
+                    <p role="status" className="rounded-xl bg-amber-500/10 px-3 py-2 text-xs text-amber-800 dark:text-amber-300">
+                      Already saved in {whereLabel(dup, learningBuckets)}: “{dup.title}”
+                    </p>
+                  ) : null;
+                })()}
               </li>
             ))}
           </ul>
